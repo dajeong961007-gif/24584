@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI 중고물품 가치 계산기</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Noto Sans KR', sans-serif;
+        }
+        .placeholder-text {
+            color: #a0aec0; /* Tailwind gray-500 */
+        }
+        .loader {
+            border: 5px solid #f3f3f3; /* Light grey */
+            border-top: 5px solid #3498db; /* Blue */
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        .fade-in {
+            animation: fadeIn 0.5s ease-in-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="bg-gray-100 dark:bg-gray-900 text-gray-800 dark:text-gray-200 min-h-screen flex items-center justify-center p-4">
+    <div class="container mx-auto max-w-2xl w-full">
+        <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-xl p-6 md:p-8">
+            <header class="text-center mb-6">
+                <h1 class="text-3xl md:text-4xl font-bold text-gray-900 dark:text-white">AI 중고물품 가치 계산기</h1>
+                <p class="text-gray-600 dark:text-gray-400 mt-2">사진을 올리면 AI가 가치를 분석해 드립니다.</p>
+            </header>
+
+            <main>
+                <!-- Image Upload Section -->
+                <div id="imageUploadArea" class="border-2 border-dashed border-gray-300 dark:border-gray-600 rounded-xl p-8 text-center cursor-pointer hover:border-blue-500 dark:hover:border-blue-400 transition-colors">
+                    <input type="file" id="imageUploader" class="hidden" accept="image/*">
+                    <div id="uploadPlaceholder">
+                        <svg class="mx-auto h-12 w-12 text-gray-400" stroke="currentColor" fill="none" viewBox="0 0 48 48" aria-hidden="true">
+                            <path d="M28 8H12a4 4 0 00-4 4v20m32-12v8m0 0v8a4 4 0 01-4 4H12a4 4 0 01-4-4v-4m32-4l-3.172-3.172a4 4 0 00-5.656 0L28 28M8 32l9.172-9.172a4 4 0 015.656 0L28 28m0 0l4 4m4-24h8m-4-4v8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                        </svg>
+                        <p class="mt-2 text-sm text-gray-600 dark:text-gray-400">
+                            <span class="font-semibold text-blue-600 dark:text-blue-400">파일을 선택</span>하거나 드래그 앤 드롭하세요.
+                        </p>
+                        <p class="text-xs text-gray-500 dark:text-gray-500 mt-1">PNG, JPG, GIF, WEBP</p>
+                    </div>
+                    <div id="imagePreviewContainer" class="hidden relative">
+                        <img id="imagePreview" src="#" alt="Uploaded Image Preview" class="max-h-64 mx-auto rounded-lg shadow-md">
+                        <button id="removeImageBtn" class="absolute top-2 right-2 bg-red-500 text-white rounded-full p-1.5 hover:bg-red-600 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
+                                <path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd" />
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Analyze Button -->
+                <div class="mt-6">
+                    <button id="analyzeBtn" class="w-full bg-blue-600 text-white font-bold py-3 px-4 rounded-lg hover:bg-blue-700 disabled:bg-gray-400 disabled:cursor-not-allowed transition-all transform hover:scale-105">
+                        분석하기
+                    </button>
+                </div>
+
+                <!-- Results Section -->
+                <div id="resultsArea" class="mt-8 hidden">
+                    <div class="bg-gray-50 dark:bg-gray-700/50 rounded-lg p-6">
+                        <div id="loader" class="flex flex-col items-center justify-center">
+                            <div class="loader"></div>
+                            <p class="mt-4 text-sm text-gray-600 dark:text-gray-400">AI가 분석 중입니다. 잠시만 기다려주세요...</p>
+                        </div>
+                        <div id="resultContent" class="hidden">
+                             <h2 class="text-2xl font-bold text-gray-900 dark:text-white mb-4">분석 결과</h2>
+                             <div id="analysisText" class="text-gray-700 dark:text-gray-300 whitespace-pre-wrap leading-relaxed"></div>
+                        </div>
+                         <div id="errorArea" class="hidden text-center text-red-500 bg-red-100 dark:bg-red-900/50 p-4 rounded-lg">
+                            <p id="errorMessage"></p>
+                        </div>
+                    </div>
+                </div>
+            </main>
+        </div>
+        <footer class="text-center mt-4 text-xs text-gray-500 dark:text-gray-600">
+            © 2025 AI Secondhand Valuator. All Rights Reserved.
+        </footer>
+    </div>
+
+    <script>
+        const imageUploadArea = document.getElementById('imageUploadArea');
+        const imageUploader = document.getElementById('imageUploader');
+        const uploadPlaceholder = document.getElementById('uploadPlaceholder');
+        const imagePreviewContainer = document.getElementById('imagePreviewContainer');
+        const imagePreview = document.getElementById('imagePreview');
+        const removeImageBtn = document.getElementById('removeImageBtn');
+        const analyzeBtn = document.getElementById('analyzeBtn');
+        const resultsArea = document.getElementById('resultsArea');
+        const loader = document.getElementById('loader');
+        const resultContent = document.getElementById('resultContent');
+        const analysisText = document.getElementById('analysisText');
+        const errorArea = document.getElementById('errorArea');
+        const errorMessage = document.getElementById('errorMessage');
+
+        let base64ImageData = null;
+
+        // --- Event Listeners ---
+        imageUploadArea.addEventListener('click', () => imageUploader.click());
+        imageUploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            imageUploadArea.classList.add('border-blue-500', 'dark:border-blue-400');
+        });
+        imageUploadArea.addEventListener('dragleave', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            imageUploadArea.classList.remove('border-blue-500', 'dark:border-blue-400');
+        });
+        imageUploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            imageUploadArea.classList.remove('border-blue-500', 'dark:border-blue-400');
+            const files = e.dataTransfer.files;
+            if (files.length > 0) {
+                handleFile(files[0]);
+            }
+        });
+        imageUploader.addEventListener('change', (e) => {
+            if (e.target.files.length > 0) {
+                handleFile(e.target.files[0]);
+            }
+        });
+        removeImageBtn.addEventListener('click', (e) => {
+            e.stopPropagation(); // Prevent triggering click on imageUploadArea
+            resetImageUploader();
+        });
+        analyzeBtn.addEventListener('click', analyzeImage);
+        
+        function updateAnalyzeButtonState() {
+             analyzeBtn.disabled = !base64ImageData;
+        }
+
+        function handleFile(file) {
+            if (!file.type.startsWith('image/')) {
+                showError('이미지 파일만 업로드할 수 있습니다.');
+                return;
+            }
+            const reader = new FileReader();
+            reader.onloadend = () => {
+                imagePreview.src = reader.result;
+                base64ImageData = reader.result.split(',')[1];
+                uploadPlaceholder.classList.add('hidden');
+                imagePreviewContainer.classList.remove('hidden');
+                updateAnalyzeButtonState();
+                resetResultArea();
+            };
+            reader.onerror = () => {
+                showError("파일을 읽는 중 오류가 발생했습니다.");
+                resetImageUploader();
+            };
+            reader.readAsDataURL(file);
+        }
+        
+        function resetImageUploader() {
+            imageUploader.value = '';
+            imagePreview.src = '#';
+            base64ImageData = null;
+            uploadPlaceholder.classList.remove('hidden');
+            imagePreviewContainer.classList.add('hidden');
+            updateAnalyzeButtonState();
+        }
+        
+        function resetResultArea() {
+            resultsArea.classList.add('hidden');
+            loader.classList.remove('hidden');
+            resultContent.classList.add('hidden');
+            errorArea.classList.add('hidden');
+            errorMessage.textContent = '';
+        }
+
+        function showError(message) {
+            resultsArea.classList.remove('hidden');
+            loader.classList.add('hidden');
+            resultContent.classList.add('hidden');
+            errorArea.classList.remove('hidden');
+            errorMessage.textContent = message;
+        }
+
+        async function analyzeImage() {
+            if (!base64ImageData) {
+                showError('분석할 이미지를 먼저 업로드해주세요.');
+                return;
+            }
+            
+            resetResultArea();
+            resultsArea.classList.remove('hidden');
+            analyzeBtn.disabled = true;
+
+            const systemPrompt = `당신은 중고 물품 감정 전문가입니다. 제공된 이미지를 기반으로, 한국 시장에 맞는 현실적인 예상 중고 가격(KRW)을 제시하고, 그와 비슷한 가치를 지닌 교환 가능한 물품 3가지를 구체적으로 제안해주세요. 답변은 다음 형식으로 명확하게 구분하여 한국어로 작성해주세요:
+
+### 예상 중고 가격
+- [가격 범위] (예: 80,000원 ~ 120,000원)
+- [가격 판단 근거]
+
+### 교환 추천 물품
+1. [물품 1 이름]: [선택 이유]
+2. [물품 2 이름]: [선택 이유]
+3. [물품 3 이름]: [선택 이유]`;
+
+            const userPrompt = "이 물건을 분석해주세요.";
+
+            const payload = {
+                contents: [{
+                    role: "user",
+                    parts: [
+                        { text: userPrompt },
+                        {
+                            inlineData: {
+                                mimeType: "image/jpeg",
+                                data: base64ImageData
+                            }
+                        }
+                    ]
+                }],
+                systemInstruction: {
+                    parts: [{ text: systemPrompt }]
+                },
+            };
+            
+            // API call with exponential backoff
+            try {
+                const responseText = await callGenerativeApi(payload);
+                displayResults(responseText);
+            } catch (error) {
+                console.error('API Error:', error);
+                showError(`분석 중 오류가 발생했습니다: ${error.message}`);
+            } finally {
+                analyzeBtn.disabled = false;
+            }
+        }
+
+        function displayResults(text) {
+            loader.classList.add('hidden');
+            analysisText.innerHTML = formatResponse(text);
+            resultContent.classList.remove('hidden', 'fade-in');
+            // Force reflow to re-trigger animation
+            void resultContent.offsetWidth;
+            resultContent.classList.add('fade-in');
+        }
+
+        function formatResponse(text) {
+             // Use Markdown-like formatting for better readability
+            return text
+                .replace(/### (.*?)\n/g, '<h3 class="text-lg font-semibold text-gray-800 dark:text-gray-100 mt-4 mb-2">$1</h3>')
+                .replace(/^- (.*?)\n/g, '<p class="pl-4 border-l-4 border-blue-500 dark:border-blue-400 py-1 mb-2">$1</p>')
+                .replace(/^(\d)\. (.*?): (.*?)\n/g, '<div class="mb-2"><strong class="font-medium text-gray-700 dark:text-gray-200">$1. $2:</strong><br><span class="pl-4 text-sm">$3</span></div>');
+        }
+
+        async function callGenerativeApi(payload, retries = 3, delay = 1000) {
+            const apiKey = ""; // API 키가 필요 없는 경우 비워둡니다.
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`;
+
+            for (let i = 0; i < retries; i++) {
+                try {
+                    const response = await fetch(apiUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+
+                    if (!response.ok) {
+                        const errorBody = await response.json();
+                        throw new Error(`API responded with status ${response.status}: ${errorBody.error.message}`);
+                    }
+
+                    const result = await response.json();
+                    
+                    if (result.candidates && result.candidates[0] && result.candidates[0].content.parts[0].text) {
+                        return result.candidates[0].content.parts[0].text;
+                    } else {
+                        throw new Error("API 응답에서 유효한 텍스트를 찾을 수 없습니다.");
+                    }
+                } catch (error) {
+                    console.error(`Attempt ${i + 1} failed:`, error);
+                    if (i === retries - 1) throw error; // 마지막 재시도 실패 시 에러 throw
+                    await new Promise(resolve => setTimeout(resolve, delay * Math.pow(2, i))); // Exponential backoff
+                }
+            }
+        }
+        
+        // Initialize button state
+        updateAnalyzeButtonState();
+
+    </script>
+</body>
+</html>
